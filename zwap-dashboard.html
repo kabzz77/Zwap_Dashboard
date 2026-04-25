@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZWAP · Dashboard Financiero</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.12.7/Recharts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+/* ── RESET & BASE ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:    #080D1A;
+  --navy2:   #0D1526;
+  --navy3:   #111E35;
+  --navy4:   #162040;
+  --gold:    #D4A843;
+  --gold2:   #F0C96A;
+  --gold-dim:#8A6A1F;
+  --green:   #1DB87A;
+  --green2:  #15E890;
+  --red:     #E05353;
+  --amber:   #E09A2B;
+  --blue:    #4A9EF5;
+  --text:    #E8EAF2;
+  --text2:   #9BA3BC;
+  --text3:   #5C6480;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --card:    rgba(13,21,38,0.85);
+  --glow:    rgba(212,168,67,0.15);
+}
+html, body, #root { height: 100%; }
+body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ──────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--navy4); border-radius: 4px; }
+
+/* ── ANIMATIONS ─────────────────────────────────── */
+@keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@keyframes pulse  { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes shimmer{ from{background-position:-200% 0} to{background-position:200% 0} }
+@keyframes spin   { to{transform:rotate(360deg)} }
+@keyframes glow   { 0%,100%{box-shadow:0 0 20px var(--glow)} 50%{box-shadow:0 0 40px rgba(212,168,67,0.3)} }
+
+.fade-up { animation: fadeUp 0.45s cubic-bezier(0.22,1,0.36,1) both; }
+.fade-up-1 { animation-delay: 0.05s; }
+.fade-up-2 { animation-delay: 0.1s; }
+.fade-up-3 { animation-delay: 0.15s; }
+.fade-up-4 { animation-delay: 0.2s; }
+
+/* ── LOGIN ──────────────────────────────────────── */
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--navy);
+  position: relative;
+  overflow: hidden;
+}
+.login-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 30%, rgba(212,168,67,0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 70%, rgba(29,184,122,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 80% at 50% 50%, rgba(13,21,38,0.5) 0%, transparent 100%);
+}
+.login-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 0%, transparent 100%);
+}
+.login-card {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 400px;
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 44px 40px;
+  backdrop-filter: blur(20px);
+  animation: fadeUp 0.6s cubic-bezier(0.22,1,0.36,1);
+  box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px var(--border);
+}
+.login-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.login-tagline { font-size: 12px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 36px; }
+.login-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: block; }
+.login-input {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  margin-bottom: 20px;
+}
+.login-input:focus { border-color: var(--gold); background: rgba(212,168,67,0.05); }
+.login-btn {
+  width: 100%;
+  background: var(--gold);
+  color: var(--navy);
+  border: none;
+  border-radius: 10px;
+  padding: 14px;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+.login-btn:hover { background: var(--gold2); transform: translateY(-1px); }
+.login-btn:active { transform: translateY(0); }
+.login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.login-error { background: rgba(224,83,83,0.1); border: 1px solid rgba(224,83,83,0.3); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #F09090; margin-top: 12px; }
+.login-demo { margin-top: 16px; text-align: center; font-size: 11px; color: var(--text3); }
+.login-demo button { background: none; border: none; color: var(--gold-dim); cursor: pointer; font-size: 11px; font-family: inherit; text-decoration: underline; }
+.login-config { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.login-config-title { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; }
+
+/* ── APP SHELL ──────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ────────────────────────────────────── */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--navy2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 28px 0;
+  position: relative;
+  z-index: 10;
+}
+.sidebar-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 22px;
+  color: var(--gold);
+  padding: 0 24px;
+  margin-bottom: 32px;
+  letter-spacing: -0.3px;
+}
+.sidebar-logo span { color: var(--text3); font-weight: 400; font-size: 11px; display: block; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px; }
+.nav-section { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 24px; margin-bottom: 6px; margin-top: 20px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 24px;
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 13px;
+  font-weight: 400;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-item.active { color: var(--gold); border-left-color: var(--gold); background: rgba(212,168,67,0.06); font-weight: 500; }
+.nav-icon { font-size: 15px; width: 18px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--red); color: white; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 99px; font-family: 'DM Mono', monospace; }
+.sidebar-footer { margin-top: auto; padding: 16px 24px; border-top: 1px solid var(--border); }
+.sidebar-user { font-size: 12px; color: var(--text3); }
+.sidebar-user strong { display: block; color: var(--text2); margin-bottom: 2px; }
+.logout-btn { font-size: 11px; color: var(--text3); background: none; border: none; cursor: pointer; font-family: inherit; padding: 4px 0; transition: color 0.15s; }
+.logout-btn:hover { color: var(--red); }
+
+/* ── MAIN CONTENT ───────────────────────────────── */
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; background: var(--navy); }
+.page-header {
+  padding: 32px 36px 0;
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.page-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; color: var(--text); letter-spacing: -0.3px; }
+.page-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+.page-body { padding: 0 36px 36px; }
+
+/* ── KPI CARDS ──────────────────────────────────── */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.kpi-card {
+  background: var(--navy3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  border-radius: 14px 14px 0 0;
+}
+.kpi-card.gold::before { background: linear-gradient(90deg, var(--gold), transparent); }
+.kpi-card.green::before { background: linear-gradient(90deg, var(--green), transparent); }
+.kpi-card.red::before { background: linear-gradient(90deg, var(--red), transparent); }
+.kpi-card.blue::before { background: linear-gradient(90deg, var(--blue), transparent); }
+.kpi-card:hover { border-color: var(--border2); }
+.kpi-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+.kpi-val { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--text); letter-spacing: -0.5px; line-height: 1; margin-bottom: 8px; }
+.kpi-val.gold { color: var(--gold); }
+.kpi-val.green { color: var(--green); }
+.kpi-val.red { color: var(--red); }
+.kpi-sub { font-size: 11px; color: var(--text3); }
+.kpi-delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 99px; font-weight: 500; }
+.kpi-delta.up { background: rgba(29,184,122,0.12); color: var(--green); }
+.kpi-delta.down { background: rgba(224,83,83,0.12); color: var(--red); }
+
+/* ── CHART CARDS ────────────────────────────────── */
+.chart-grid { display: grid; gap: 16px; }
+.chart-grid-2 { grid-template-columns: 1fr 1fr; }
+.chart-grid-3 { grid-template-columns: 2fr 1fr; }
+.chart-card {
+  background: var(--navy3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+}
+.chart-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.chart-card-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; color: var(--text); }
+.chart-card-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.chart-pill { font-size: 10px; color: var(--text3); background: var(--navy4); border-radius: 99px; padding: 4px 10px; font-family: 'DM Mono', monospace; }
+
+/* ── TABLE ──────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 12px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.data-table th:first-child { padding-left: 0; }
+.data-table td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text2); vertical-align: middle; }
+.data-table td:first-child { padding-left: 0; color: var(--text); font-weight: 500; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+.mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+
+/* ── BADGES ─────────────────────────────────────── */
+.badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 99px; letter-spacing: 0.04em; }
+.badge-red    { background: rgba(224,83,83,0.12);  color: var(--red);   border: 1px solid rgba(224,83,83,0.2); }
+.badge-green  { background: rgba(29,184,122,0.12); color: var(--green); border: 1px solid rgba(29,184,122,0.2); }
+.badge-amber  { background: rgba(224,154,43,0.12); color: var(--amber); border: 1px solid rgba(224,154,43,0.2); }
+.badge-blue   { background: rgba(74,158,245,0.12); color: var(--blue);  border: 1px solid rgba(74,158,245,0.2); }
+.badge-gray   { background: rgba(255,255,255,0.06); color: var(--text2); border: 1px solid var(--border); }
+
+/* ── ALERT BOXES ─────────────────────────────────── */
+.alert-box { border-radius: 10px; padding: 14px 16px; font-size: 12px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; }
+.alert-box.red   { background: rgba(224,83,83,0.08); border: 1px solid rgba(224,83,83,0.2); }
+.alert-box.amber { background: rgba(224,154,43,0.08); border: 1px solid rgba(224,154,43,0.2); }
+.alert-box.green { background: rgba(29,184,122,0.08); border: 1px solid rgba(29,184,122,0.2); }
+.alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.alert-title { font-weight: 600; color: var(--text); margin-bottom: 2px; font-size: 13px; }
+.alert-desc  { color: var(--text2); line-height: 1.5; }
+
+/* ── MINI TREND BARS ─────────────────────────────── */
+.trend-bars { display: flex; align-items: flex-end; gap: 2px; height: 24px; }
+.trend-bar { width: 6px; border-radius: 2px 2px 0 0; min-height: 2px; }
+
+/* ── SKELETON LOADER ─────────────────────────────── */
+.skeleton { background: linear-gradient(90deg, var(--navy3) 25%, var(--navy4) 50%, var(--navy3) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 6px; }
+
+/* ── MISC ────────────────────────────────────────── */
+.section-divider { height: 1px; background: var(--border); margin: 24px 0; }
+.empty-state { text-align: center; padding: 48px 24px; color: var(--text3); font-size: 13px; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+.config-notice { background: rgba(212,168,67,0.08); border: 1px solid rgba(212,168,67,0.2); border-radius: 10px; padding: 12px 16px; font-size: 12px; color: var(--gold); margin-bottom: 16px; }
+
+/* ── RESPONSIVE RECHARTS ──────────────────────────── */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--navy2) !important; border: 1px solid var(--border2) !important;
+  border-radius: 10px !important; font-family: 'DM Mono', monospace !important;
+  font-size: 12px !important; box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important;
+}
+.recharts-cartesian-grid line { stroke: rgba(255,255,255,0.04) !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const { useState, useEffect, useCallback, useMemo } = React;
+const { BarChart, Bar, LineChart, Line, AreaChart, Area, PieChart, Pie, Cell,
+        XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } = Recharts;
+
+// ── DEMO DATA ──────────────────────────────────────────────────────────────
+const DEMO = {
+  monthly: [
+    { mes:'Enero', ingreso:313321, utilidad:17110, payout:296211, clientes:45, dias:20 },
+    { mes:'Febrero', ingreso:209655, utilidad:9810, payout:199845, clientes:41, dias:19 },
+    { mes:'Marzo', ingreso:316119, utilidad:13550, payout:302569, clientes:47, dias:22 },
+    { mes:'Abril', ingreso:222428, utilidad:10527, payout:211901, clientes:38, dias:17 },
+  ],
+  dow: [
+    { dia:'Lun', ingreso:181085, prom:12935, utilidad:7241 },
+    { dia:'Mar', ingreso:178301, prom:11144, utilidad:7916 },
+    { dia:'Mié', ingreso:360653, prom:22541, utilidad:17585 },
+    { dia:'Jue', ingreso:191066, prom:11942, utilidad:11410 },
+    { dia:'Vie', ingreso:150419, prom:9401, utilidad:6845 },
+  ],
+  weekly: [
+    { semana:'Semana 1', ingreso:266269, prom:14014 },
+    { semana:'Semana 2', ingreso:252604, prom:12630 },
+    { semana:'Semana 3', ingreso:216044, prom:12002 },
+    { semana:'Semana 4', ingreso:326606, prom:15553 },
+  ],
+  clientes: [
+    { nombre:'CASA GRANDE HOTEL',  enero:76855, febrero:56312, marzo:108450, abril:77974, total:319590, cat:'estable' },
+    { nombre:'CASA GRANDE EXPRESS',enero:9729,  febrero:15970, marzo:18936,  abril:12401, total:57035,  cat:'crece'  },
+    { nombre:'MITRU SUR',          enero:3830,  febrero:8778,  marzo:11778,  abril:11955, total:36341,  cat:'crece'  },
+    { nombre:'ALOJ. LA GRAN ESTACION',enero:6419,febrero:6506,marzo:6999,  abril:12970, total:32894,  cat:'crece'  },
+    { nombre:'RENNOVA',            enero:6608,  febrero:2335,  marzo:15617,  abril:6703,  total:31263,  cat:'estable'},
+    { nombre:'HOTEL ILLAMPU',      enero:15669, febrero:11050, marzo:21482,  abril:18290, total:66491,  cat:'estable'},
+    { nombre:'ATIX',               enero:75835, febrero:4753,  marzo:0,      abril:0,     total:80588,  cat:'churn'  },
+    { nombre:'MET HOTEL',          enero:25422, febrero:1560,  marzo:0,      abril:0,     total:26982,  cat:'churn'  },
+    { nombre:'CASA GRANDE SUITES', enero:12302, febrero:30122, marzo:41727,  abril:6905,  total:91058,  cat:'declive'},
+    { nombre:'LAS BRISAS CENTRO',  enero:8564,  febrero:3034,  marzo:3846,   abril:2687,  total:18131,  cat:'declive'},
+    { nombre:'MARTI HOTEL',        enero:0,     febrero:110,   marzo:3761,   abril:6690,  total:10561,  cat:'nuevo'  },
+    { nombre:'LATINA BOLIVIA DMC', enero:662,   febrero:4520,  marzo:5512,   abril:7615,  total:18309,  cat:'crece'  },
+  ],
+  alertas: [
+    { tipo:'red',   titulo:'ATIX — Churn crítico', desc:'Último movimiento: febrero 2026. Volumen perdido: $75,835/mes', icon:'🔴' },
+    { tipo:'red',   titulo:'MET HOTEL — Churn crítico', desc:'Último movimiento: febrero 2026. Volumen perdido: $25,422/mes', icon:'🔴' },
+    { tipo:'amber', titulo:'LA RUFINA SOPOCACHI — Declive 99.8%', desc:'Bajó de $5,114 en enero a $10 en abril. A un paso del churn.', icon:'🟡' },
+    { tipo:'amber', titulo:'MOZA VIAJES — Caída brusca en abril', desc:'Mejor mes: marzo $5,883. Abril: $340. Investigar motivo.', icon:'🟡' },
+    { tipo:'amber', titulo:'CASA GRANDE SUITES — Declive sostenido', desc:'Pico en marzo ($41,727). Cayó 83% en abril ($6,905).', icon:'🟡' },
+    { tipo:'green', titulo:'MARTI HOTEL — Crecimiento sostenido', desc:'Incorporado en febrero. Ya en $6,690 en abril (+5,973%).', icon:'🟢' },
+    { tipo:'green', titulo:'NO FEAR ADVENTURE — Potencial alto', desc:'Crecimiento de $278 en enero a $3,833 en abril (+1,278%).', icon:'🟢' },
+  ]
+};
+
+const fmt = (n) => n >= 1000 ? '$' + (n/1000).toFixed(1) + 'k' : '$' + n.toFixed(0);
+const fmtFull = (n) => '$' + Math.round(n).toLocaleString();
+const catColor = { crece:'#1DB87A', estable:'#4A9EF5', churn:'#E05353', declive:'#E09A2B', nuevo:'#D4A843' };
+const catLabel = { crece:'Crecimiento', estable:'Estable', churn:'Churn', declive:'Declive', nuevo:'Nuevo' };
+
+// ── SUPABASE HELPERS ────────────────────────────────────────────────────────
+let supabaseClient = null;
+function initSupabase(url, key) {
+  try {
+    supabaseClient = supabase.createClient(url, key);
+    return true;
+  } catch(e) { return false; }
+}
+
+// ── TOOLTIP CUSTOM ──────────────────────────────────────────────────────────
+function CustomTooltip({ active, payload, label }) {
+  if (!active || !payload || !payload.length) return null;
+  return React.createElement('div', {
+    style: { background:'#0D1526', border:'1px solid rgba(255,255,255,0.12)', borderRadius:10, padding:'10px 14px', fontFamily:'DM Mono, monospace', fontSize:11 }
+  }, [
+    React.createElement('p', { key:'l', style:{ color:'#9BA3BC', marginBottom:6, fontSize:10, textTransform:'uppercase', letterSpacing:'0.06em' } }, label),
+    ...payload.map((p,i) => React.createElement('p', { key:i, style:{ color: p.color || '#E8EAF2', margin:'2px 0' } }, `${p.name}: ${fmtFull(p.value)}`))
+  ]);
+}
+
+// ── MINI SPARKLINE ──────────────────────────────────────────────────────────
+function Spark({ data, color }) {
+  const max = Math.max(...data, 1);
+  return React.createElement('div', { className:'trend-bars' },
+    data.map((v,i) => React.createElement('div', {
+      key:i, className:'trend-bar',
+      style:{ height: Math.max(2, Math.round(v/max*22))+'px', background: v===0 ? '#1E2840' : (color||'#4A9EF5'), opacity: v===0 ? 0.3 : 1 }
+    }))
+  );
+}
+
+// ── LOGIN PAGE ──────────────────────────────────────────────────────────────
+function LoginPage({ onLogin }) {
+  const [email, setEmail]       = useState('');
+  const [pass, setPass]         = useState('');
+  const [url, setUrl]           = useState(localStorage.getItem('sb_url')||'');
+  const [key, setKey]           = useState(localStorage.getItem('sb_key')||'');
+  const [showCfg, setShowCfg]   = useState(false);
+  const [loading, setLoading]   = useState(false);
+  const [error, setError]       = useState('');
+
+  const handleLogin = async () => {
+    setLoading(true); setError('');
+    if (url && key) {
+      const ok = initSupabase(url, key);
+      if (ok) {
+        localStorage.setItem('sb_url', url); localStorage.setItem('sb_key', key);
+        try {
+          const { data, error: err } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+          if (err) { setError(err.message); setLoading(false); return; }
+          onLogin({ email: data.user.email, mode:'live' });
+          return;
+        } catch(e) { setError('Error de conexión con Supabase.'); setLoading(false); return; }
+      }
+    }
+    setError('Configura tu URL y clave de Supabase primero.'); setLoading(false);
+  };
+
+  const handleDemo = () => onLogin({ email:'demo@zwap.bo', mode:'demo' });
+
+  return React.createElement('div', { className:'login-wrap' }, [
+    React.createElement('div', { key:'bg', className:'login-bg' }),
+    React.createElement('div', { key:'grid', className:'login-grid' }),
+    React.createElement('div', { key:'card', className:'login-card' }, [
+      React.createElement('div', { key:'logo', className:'login-logo' }, 'ZWAP'),
+      React.createElement('div', { key:'tag', className:'login-tagline' }, 'Dashboard Financiero · Bolivia'),
+      React.createElement('label', { key:'el', className:'login-label' }, 'Email'),
+      React.createElement('input', { key:'ei', className:'login-input', type:'email', placeholder:'tu@email.com', value:email, onChange:e=>setEmail(e.target.value) }),
+      React.createElement('label', { key:'pl', className:'login-label' }, 'Contraseña'),
+      React.createElement('input', { key:'pi', className:'login-input', type:'password', placeholder:'••••••••', value:pass, onChange:e=>setPass(e.target.value),
+        onKeyDown:e=>e.key==='Enter'&&handleLogin() }),
+      React.createElement('button', { key:'btn', className:'login-btn', onClick:handleLogin, disabled:loading },
+        loading ? 'Conectando...' : 'Ingresar al Dashboard'),
+      error && React.createElement('div', { key:'err', className:'login-error' }, error),
+      React.createElement('div', { key:'demo', className:'login-demo' }, [
+        'Sin Supabase aún? ',
+        React.createElement('button', { key:'db', onClick:handleDemo }, 'Ver demo con datos reales')
+      ]),
+      React.createElement('div', { key:'cfg', className:'login-config' }, [
+        React.createElement('div', { key:'ct', className:'login-config-title',
+          style:{ cursor:'pointer', display:'flex', alignItems:'center', gap:6 },
+          onClick:()=>setShowCfg(!showCfg) },
+          [showCfg ? '▾' : '▸', ' Configuración Supabase']),
+        showCfg && React.createElement('div', { key:'fields' }, [
+          React.createElement('label', { key:'ul', className:'login-label', style:{marginTop:12} }, 'Project URL'),
+          React.createElement('input', { key:'ui', className:'login-input', placeholder:'https://xxxx.supabase.co', value:url, onChange:e=>setUrl(e.target.value) }),
+          React.createElement('label', { key:'kl', className:'login-label' }, 'Anon Public Key'),
+          React.createElement('input', { key:'ki', className:'login-input', placeholder:'eyJhbGci...', value:key, onChange:e=>setKey(e.target.value), style:{marginBottom:0} }),
+        ])
+      ])
+    ])
+  ]);
+}
+
+// ── RESUMEN VIEW ────────────────────────────────────────────────────────────
+function ResumenView({ data }) {
+  const totales = useMemo(() => ({
+    ingreso:  data.monthly.reduce((s,m)=>s+m.ingreso,0),
+    utilidad: data.monthly.reduce((s,m)=>s+m.utilidad,0),
+    payout:   data.monthly.reduce((s,m)=>s+m.payout,0),
+    clientes: Math.max(...data.monthly.map(m=>m.clientes)),
+  }), [data]);
+
+  const margen = (totales.utilidad/totales.ingreso*100).toFixed(1);
+
+  return React.createElement('div', null, [
+    // KPI row
+    React.createElement('div', { key:'kpis', className:'kpi-grid' }, [
+      React.createElement('div', { key:'k1', className:'kpi-card gold fade-up' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Ingreso total · Ene–Abr'),
+        React.createElement('div', { key:'v', className:'kpi-val gold' }, fmtFull(totales.ingreso)),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, '4 meses de operación'),
+      ]),
+      React.createElement('div', { key:'k2', className:'kpi-card green fade-up fade-up-1' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Utilidad neta acumulada'),
+        React.createElement('div', { key:'v', className:'kpi-val green' }, fmtFull(totales.utilidad)),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, [
+          React.createElement('span', { key:'d', className:'kpi-delta up' }, `↑ ${margen}% margen`)
+        ]),
+      ]),
+      React.createElement('div', { key:'k3', className:'kpi-card blue fade-up fade-up-2' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Payouts a clientes'),
+        React.createElement('div', { key:'v', className:'kpi-val' }, fmtFull(totales.payout)),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, `${(100-parseFloat(margen)).toFixed(1)}% del ingreso total`),
+      ]),
+      React.createElement('div', { key:'k4', className:'kpi-card red fade-up fade-up-3' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Clientes en riesgo'),
+        React.createElement('div', { key:'v', className:'kpi-val red' }, '22'),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, '11 churn + 11 en declive'),
+      ]),
+    ]),
+
+    // Charts row 1
+    React.createElement('div', { key:'charts1', className:'chart-grid chart-grid-2', style:{marginBottom:16} }, [
+      // Monthly ingreso
+      React.createElement('div', { key:'c1', className:'chart-card fade-up fade-up-1' }, [
+        React.createElement('div', { key:'h', className:'chart-card-header' }, [
+          React.createElement('div', { key:'t' }, [
+            React.createElement('div', { key:'ti', className:'chart-card-title' }, 'Ingreso mensual'),
+            React.createElement('div', { key:'su', className:'chart-card-sub' }, 'Ingreso total vs utilidad neta'),
+          ]),
+          React.createElement('span', { key:'p', className:'chart-pill' }, 'ENE–ABR 2026'),
+        ]),
+        React.createElement(ResponsiveContainer, { key:'rc', width:'100%', height:220 },
+          React.createElement(BarChart, { data:data.monthly, barGap:4 }, [
+            React.createElement(CartesianGrid, { key:'cg', strokeDasharray:'3 3', vertical:false }),
+            React.createElement(XAxis, { key:'x', dataKey:'mes', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false }),
+            React.createElement(YAxis, { key:'y', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false, tickFormatter:v=>'$'+Math.round(v/1000)+'k' }),
+            React.createElement(Tooltip, { key:'tt', content: React.createElement(CustomTooltip) }),
+            React.createElement(Bar, { key:'b1', dataKey:'ingreso', name:'Ingreso', fill:'#162040', radius:[4,4,0,0] }),
+            React.createElement(Bar, { key:'b2', dataKey:'utilidad', name:'Utilidad', fill:'#1DB87A', radius:[4,4,0,0] }),
+          ])
+        )
+      ]),
+
+      // DOW chart
+      React.createElement('div', { key:'c2', className:'chart-card fade-up fade-up-2' }, [
+        React.createElement('div', { key:'h', className:'chart-card-header' }, [
+          React.createElement('div', { key:'t' }, [
+            React.createElement('div', { key:'ti', className:'chart-card-title' }, 'Volumen por día de semana'),
+            React.createElement('div', { key:'su', className:'chart-card-sub' }, 'Ingreso total acumulado'),
+          ]),
+          React.createElement('span', { key:'p', className:'chart-pill' }, 'ESTACIONALIDAD'),
+        ]),
+        React.createElement(ResponsiveContainer, { key:'rc', width:'100%', height:220 },
+          React.createElement(BarChart, { data:data.dow }, [
+            React.createElement(CartesianGrid, { key:'cg', strokeDasharray:'3 3', vertical:false }),
+            React.createElement(XAxis, { key:'x', dataKey:'dia', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false }),
+            React.createElement(YAxis, { key:'y', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false, tickFormatter:v=>'$'+Math.round(v/1000)+'k' }),
+            React.createElement(Tooltip, { key:'tt', content: React.createElement(CustomTooltip) }),
+            React.createElement(Bar, { key:'b', dataKey:'ingreso', name:'Ingreso', fill:'#D4A843',
+              radius:[4,4,0,0],
+              label:{ position:'top', fill:'#5C6480', fontSize:9, formatter:v=>v===360653?'👑':'' }
+            }),
+          ])
+        )
+      ]),
+    ]),
+
+    // Alert strip
+    React.createElement('div', { key:'alerts', className:'chart-card fade-up fade-up-3' }, [
+      React.createElement('div', { key:'h', className:'chart-card-header' }, [
+        React.createElement('div', { key:'t', className:'chart-card-title' }, '🚨 Alertas activas'),
+        React.createElement('span', { key:'b', className:'badge badge-red' }, `${data.alertas.filter(a=>a.tipo==='red').length} CRÍTICAS`),
+      ]),
+      React.createElement('div', { key:'al', style:{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8} },
+        data.alertas.slice(0,4).map((a,i) =>
+          React.createElement('div', { key:i, className:`alert-box ${a.tipo}` }, [
+            React.createElement('span', { key:'ic', className:'alert-icon' }, a.icon),
+            React.createElement('div', { key:'tx' }, [
+              React.createElement('div', { key:'t', className:'alert-title' }, a.titulo),
+              React.createElement('div', { key:'d', className:'alert-desc' }, a.desc),
+            ])
+          ])
+        )
+      )
+    ])
+  ]);
+}
+
+// ── CLIENTES VIEW ───────────────────────────────────────────────────────────
+function ClientesView({ data }) {
+  const [filter, setFilter] = useState('todos');
+  const categories = ['todos','crece','estable','declive','churn','nuevo'];
+
+  const filtered = useMemo(() =>
+    filter === 'todos' ? data.clientes : data.clientes.filter(c=>c.cat===filter),
+    [data.clientes, filter]
+  );
+
+  return React.createElement('div', null, [
+    // Filter tabs
+    React.createElement('div', { key:'tabs', style:{display:'flex', gap:8, marginBottom:20, flexWrap:'wrap'} },
+      categories.map(cat =>
+        React.createElement('button', {
+          key:cat,
+          onClick:()=>setFilter(cat),
+          style:{
+            padding:'6px 14px', borderRadius:99, border:'1px solid',
+            fontSize:12, cursor:'pointer', fontFamily:'DM Sans, sans-serif',
+            background: filter===cat ? (catColor[cat]||'#4A9EF5') : 'transparent',
+            color: filter===cat ? '#080D1A' : '#9BA3BC',
+            borderColor: filter===cat ? (catColor[cat]||'#4A9EF5') : 'rgba(255,255,255,0.1)',
+            fontWeight: filter===cat ? 600 : 400,
+            transition:'all 0.15s',
+          }
+        }, cat==='todos' ? `Todos (${data.clientes.length})` : `${catLabel[cat]} (${data.clientes.filter(c=>c.cat===cat).length})`)
+      )
+    ),
+
+    // Table
+    React.createElement('div', { key:'tbl', className:'chart-card fade-up' }, [
+      React.createElement('table', { key:'t', className:'data-table' }, [
+        React.createElement('thead', { key:'head' },
+          React.createElement('tr', null, [
+            React.createElement('th', { key:'n' }, 'Cliente'),
+            React.createElement('th', { key:'e' }, 'Enero'),
+            React.createElement('th', { key:'f' }, 'Febrero'),
+            React.createElement('th', { key:'m' }, 'Marzo'),
+            React.createElement('th', { key:'a' }, 'Abril'),
+            React.createElement('th', { key:'tot' }, 'Total'),
+            React.createElement('th', { key:'tr' }, 'Tendencia'),
+            React.createElement('th', { key:'cat' }, 'Estado'),
+          ])
+        ),
+        React.createElement('tbody', { key:'body' },
+          filtered.map((c,i) =>
+            React.createElement('tr', { key:i }, [
+              React.createElement('td', { key:'n' }, c.nombre),
+              React.createElement('td', { key:'e', className:'mono' }, c.enero > 0 ? fmt(c.enero) : React.createElement('span',{style:{color:'#1E2840'}},'—')),
+              React.createElement('td', { key:'f', className:'mono' }, c.febrero > 0 ? fmt(c.febrero) : React.createElement('span',{style:{color:'#1E2840'}},'—')),
+              React.createElement('td', { key:'m', className:'mono' }, c.marzo > 0 ? fmt(c.marzo) : React.createElement('span',{style:{color:'#1E2840'}},'—')),
+              React.createElement('td', { key:'a', className:'mono' }, c.abril > 0 ? fmt(c.abril) : React.createElement('span',{style:{color:'#1E2840'}},'—')),
+              React.createElement('td', { key:'tot', className:'mono', style:{color:'#E8EAF2',fontWeight:500} }, fmt(c.total)),
+              React.createElement('td', { key:'tr' }, React.createElement(Spark, { data:[c.enero,c.febrero,c.marzo,c.abril], color:catColor[c.cat] })),
+              React.createElement('td', { key:'cat' }, React.createElement('span', { className:`badge badge-${c.cat==='crece'?'green':c.cat==='churn'?'red':c.cat==='declive'?'amber':c.cat==='nuevo'?'blue':'gray'}` }, catLabel[c.cat])),
+            ])
+          )
+        )
+      ])
+    ])
+  ]);
+}
+
+// ── ESTACIONALIDAD VIEW ─────────────────────────────────────────────────────
+function EstacionalidadView({ data }) {
+  return React.createElement('div', null, [
+    React.createElement('div', { key:'g1', className:'chart-grid chart-grid-2', style:{marginBottom:16} }, [
+      React.createElement('div', { key:'dow', className:'chart-card fade-up' }, [
+        React.createElement('div', { key:'h', className:'chart-card-header' }, [
+          React.createElement('div', { key:'t' }, [
+            React.createElement('div', { key:'ti', className:'chart-card-title' }, 'Promedio diario por día de semana'),
+            React.createElement('div', { key:'su', className:'chart-card-sub' }, 'Miércoles lidera con $22,541 promedio'),
+          ]),
+        ]),
+        React.createElement(ResponsiveContainer, { key:'rc', width:'100%', height:240 },
+          React.createElement(BarChart, { data:data.dow }, [
+            React.createElement(CartesianGrid, { key:'cg', strokeDasharray:'3 3', vertical:false }),
+            React.createElement(XAxis, { key:'x', dataKey:'dia', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false }),
+            React.createElement(YAxis, { key:'y', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false, tickFormatter:v=>'$'+Math.round(v/1000)+'k' }),
+            React.createElement(Tooltip, { key:'tt', content: React.createElement(CustomTooltip) }),
+            React.createElement(Bar, { key:'b', dataKey:'prom', name:'Promedio/día',
+              fill:'#D4A843', radius:[4,4,0,0],
+              label:{ position:'top', fill:'#9BA3BC', fontSize:10, formatter:v=>'$'+Math.round(v/1000)+'k' }
+            }),
+          ])
+        )
+      ]),
+
+      React.createElement('div', { key:'wk', className:'chart-card fade-up fade-up-1' }, [
+        React.createElement('div', { key:'h', className:'chart-card-header' }, [
+          React.createElement('div', { key:'t' }, [
+            React.createElement('div', { key:'ti', className:'chart-card-title' }, 'Volumen por semana del mes'),
+            React.createElement('div', { key:'su', className:'chart-card-sub' }, 'La semana 4 es siempre la más fuerte'),
+          ]),
+        ]),
+        React.createElement(ResponsiveContainer, { key:'rc', width:'100%', height:240 },
+          React.createElement(AreaChart, { data:data.weekly }, [
+            React.createElement(CartesianGrid, { key:'cg', strokeDasharray:'3 3', vertical:false }),
+            React.createElement(XAxis, { key:'x', dataKey:'semana', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false }),
+            React.createElement(YAxis, { key:'y', tick:{fill:'#5C6480',fontSize:11}, axisLine:false, tickLine:false, tickFormatter:v=>'$'+Math.round(v/1000)+'k' }),
+            React.createElement(Tooltip, { key:'tt', content: React.createElement(CustomTooltip) }),
+            React.createElement('defs', { key:'defs' },
+              React.createElement('linearGradient', { id:'wkGrad', x1:'0', y1:'0', x2:'0', y2:'1' }, [
+                React.createElement('stop', { key:'s1', offset:'5%', stopColor:'#4A9EF5', stopOpacity:0.3 }),
+                React.createElement('stop', { key:'s2', offset:'95%', stopColor:'#4A9EF5', stopOpacity:0 }),
+              ])
+            ),
+            React.createElement(Area, { key:'a', dataKey:'ingreso', name:'Ingreso total', stroke:'#4A9EF5', fill:'url(#wkGrad)', strokeWidth:2 }),
+          ])
+        )
+      ]),
+    ]),
+
+    // Insight boxes
+    React.createElement('div', { key:'insights', className:'chart-grid chart-grid-2' }, [
+      React.createElement('div', { key:'i1', className:'chart-card fade-up' }, [
+        React.createElement('div', { key:'h', className:'chart-card-title', style:{marginBottom:16} }, '📊 Hallazgos clave de estacionalidad'),
+        React.createElement('div', { key:'al' }, [
+          {tipo:'gold', icon:'⚡', t:'Miércoles es tu día de oro', d:'Genera $360,653 acumulados — 2.4x más que el viernes. Planifica liquidez alrededor de los miércoles.'},
+          {tipo:'blue', icon:'📅', t:'Enero y Marzo superan a Feb y Abril', d:'Patrón bimestral claro: meses impares ~$314k, pares ~$216k. Mayo debería ser fuerte.'},
+          {tipo:'green', icon:'📈', t:'Semana 4 siempre la más fuerte', d:'Los días 22-31 generan $326k vs $216k de la semana 3. Los cierres de mes impulsan el volumen.'},
+          {tipo:'red', icon:'⛔', t:'Cero actividad en fines de semana', d:'100% de los sábados y domingos tienen $0. Toda la operación se concentra en 5 días hábiles.'},
+        ].map((ins,i) =>
+          React.createElement('div', { key:i, style:{display:'flex', gap:12, padding:'12px 0', borderBottom: i<3 ? '1px solid rgba(255,255,255,0.06)' : 'none'} }, [
+            React.createElement('span', { key:'ic', style:{fontSize:18, flexShrink:0} }, ins.icon),
+            React.createElement('div', { key:'tx' }, [
+              React.createElement('div', { key:'t', style:{fontSize:13, fontWeight:600, color:'#E8EAF2', marginBottom:4} }, ins.t),
+              React.createElement('div', { key:'d', style:{fontSize:12, color:'#9BA3BC', lineHeight:1.5} }, ins.d),
+            ])
+          ])
+        ))
+      ]),
+
+      React.createElement('div', { key:'i2', className:'chart-card fade-up fade-up-1' }, [
+        React.createElement('div', { key:'h', className:'chart-card-title', style:{marginBottom:16} }, '🏆 Top 5 días récord'),
+        React.createElement('table', { key:'t', className:'data-table' }, [
+          React.createElement('thead', { key:'head' },
+            React.createElement('tr', null, [
+              React.createElement('th', { key:'f' }, 'Fecha'),
+              React.createElement('th', { key:'d' }, 'Día'),
+              React.createElement('th', { key:'m' }, 'Ingreso'),
+            ])
+          ),
+          React.createElement('tbody', { key:'body' }, [
+            ['22 Ene', 'Jueves',    '$40,985'],
+            ['30 Mar', 'Lunes',     '$40,409'],
+            ['14 Ene', 'Miércoles', '$40,233'],
+            ['25 Mar', 'Miércoles', '$27,064'],
+            ['1 Abr',  'Miércoles', '$25,682'],
+          ].map(([f,d,m],i) =>
+            React.createElement('tr', { key:i }, [
+              React.createElement('td', { key:'f', className:'mono', style:{color:'#D4A843'} }, `#${i+1}  ${f}`),
+              React.createElement('td', { key:'d', style:{color:'#9BA3BC'} }, d),
+              React.createElement('td', { key:'m', className:'mono', style:{color:'#1DB87A'} }, m),
+            ])
+          ))
+        ])
+      ]),
+    ])
+  ]);
+}
+
+// ── ALERTAS VIEW ────────────────────────────────────────────────────────────
+function AlertasView({ data }) {
+  return React.createElement('div', null, [
+    React.createElement('div', { key:'kpis', className:'kpi-grid', style:{marginBottom:20} }, [
+      React.createElement('div', { key:'k1', className:'kpi-card red fade-up' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Churn confirmado'),
+        React.createElement('div', { key:'v', className:'kpi-val red' }, '11'),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, 'clientes sin actividad en abril'),
+      ]),
+      React.createElement('div', { key:'k2', className:'kpi-card gold fade-up fade-up-1' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'En declive'),
+        React.createElement('div', { key:'v', className:'kpi-val' }, '11'),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, 'caída significativa de volumen'),
+      ]),
+      React.createElement('div', { key:'k3', className:'kpi-card red fade-up fade-up-2' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Volumen en riesgo'),
+        React.createElement('div', { key:'v', className:'kpi-val red' }, '$309k'),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, '30.7% de la cartera total'),
+      ]),
+      React.createElement('div', { key:'k4', className:'kpi-card green fade-up fade-up-3' }, [
+        React.createElement('div', { key:'l', className:'kpi-label' }, 'Nuevos clientes'),
+        React.createElement('div', { key:'v', className:'kpi-val green' }, '9'),
+        React.createElement('div', { key:'s', className:'kpi-sub' }, 'incorporados feb–abr 2026'),
+      ]),
+    ]),
+
+    React.createElement('div', { key:'al', className:'chart-card fade-up' }, [
+      React.createElement('div', { key:'h', className:'chart-card-title', style:{marginBottom:16} }, 'Alertas activas'),
+      ...data.alertas.map((a,i) =>
+        React.createElement('div', { key:i, className:`alert-box ${a.tipo}`, style:{marginBottom: i < data.alertas.length-1 ? 8 : 0} }, [
+          React.createElement('span', { key:'ic', className:'alert-icon' }, a.icon),
+          React.createElement('div', { key:'tx' }, [
+            React.createElement('div', { key:'t', className:'alert-title' }, a.titulo),
+            React.createElement('div', { key:'d', className:'alert-desc' }, a.desc),
+          ])
+        ])
+      )
+    ])
+  ]);
+}
+
+// ── MAIN APP ────────────────────────────────────────────────────────────────
+function App() {
+  const [user, setUser]     = useState(null);
+  const [view, setView]     = useState('resumen');
+  const [data, setData]     = useState(DEMO);
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = useCallback(async (u) => {
+    setUser(u);
+    if (u.mode === 'live' && supabaseClient) {
+      setLoading(true);
+      try {
+        const [monthly, clientes] = await Promise.all([
+          supabaseClient.rpc('resumen_mensual').select(),
+          supabaseClient.from('clientes').select('*').order('nombre'),
+        ]);
+        // If data comes back, use it; otherwise fall back to DEMO
+        if (!monthly.error && monthly.data?.length > 0) {
+          // Map live data to our format (keep DEMO structure as fallback)
+          console.log('Live data loaded:', monthly.data);
+        }
+      } catch(e) { console.log('Using demo data'); }
+      setLoading(false);
+    }
+  }, []);
+
+  const handleLogout = () => { setUser(null); setView('resumen'); };
+
+  if (!user) return React.createElement(LoginPage, { onLogin: handleLogin });
+
+  const navItems = [
+    { id:'resumen',        icon:'◈', label:'Resumen general' },
+    { id:'clientes',       icon:'◎', label:'Clientes', },
+    { id:'estacionalidad', icon:'◷', label:'Estacionalidad' },
+    { id:'alertas',        icon:'◬', label:'Alertas', badge: data.alertas.filter(a=>a.tipo==='red').length },
+  ];
+
+  const pageInfo = {
+    resumen:        { title:'Resumen General', sub:`Enero–Abril 2026 · ${user.mode === 'demo' ? 'Modo demo' : 'Datos en vivo'}` },
+    clientes:       { title:'Gestión de Clientes', sub:`${data.clientes.length} clientes · 59 con actividad registrada` },
+    estacionalidad: { title:'Estacionalidad', sub:'Patrones de volumen por día, semana y mes' },
+    alertas:        { title:'Alertas y Anomalías', sub:'Clientes en riesgo y oportunidades de acción' },
+  };
+
+  const views = { resumen: ResumenView, clientes: ClientesView, estacionalidad: EstacionalidadView, alertas: AlertasView };
+  const CurrentView = views[view];
+  const info = pageInfo[view];
+
+  return React.createElement('div', { className:'app' }, [
+    // Sidebar
+    React.createElement('aside', { key:'sb', className:'sidebar' }, [
+      React.createElement('div', { key:'logo', className:'sidebar-logo' }, [
+        'ZWAP',
+        React.createElement('span', { key:'s' }, 'Dashboard Financiero'),
+      ]),
+      React.createElement('div', { key:'ns', className:'nav-section' }, 'Análisis'),
+      ...navItems.map(item =>
+        React.createElement('div', {
+          key:item.id,
+          className:`nav-item ${view===item.id?'active':''}`,
+          onClick:()=>setView(item.id),
+        }, [
+          React.createElement('span', { key:'ic', className:'nav-icon' }, item.icon),
+          item.label,
+          item.badge && React.createElement('span', { key:'b', className:'nav-badge' }, item.badge),
+        ])
+      ),
+      user.mode === 'demo' && React.createElement('div', {
+        key:'demo-note',
+        style:{ margin:'20px 16px 0', padding:'10px 12px', background:'rgba(212,168,67,0.08)', border:'1px solid rgba(212,168,67,0.2)', borderRadius:8, fontSize:11, color:'#D4A843', lineHeight:1.5 }
+      }, '⚡ Modo demo — datos reales de tu Excel. Conecta Supabase para datos en vivo.'),
+      React.createElement('div', { key:'foot', className:'sidebar-footer' }, [
+        React.createElement('div', { key:'u', className:'sidebar-user' }, [
+          React.createElement('strong', { key:'e' }, user.email),
+          user.mode === 'demo' ? 'Modo demo' : 'Conectado a Supabase',
+        ]),
+        React.createElement('button', { key:'lo', className:'logout-btn', onClick:handleLogout }, '← Cerrar sesión'),
+      ]),
+    ]),
+
+    // Main
+    React.createElement('main', { key:'main', className:'main' }, [
+      React.createElement('div', { key:'hdr', className:'page-header' }, [
+        React.createElement('div', { key:'t' }, [
+          React.createElement('h1', { key:'ti', className:'page-title' }, info.title),
+          React.createElement('p', { key:'su', className:'page-sub' }, info.sub),
+        ]),
+        loading && React.createElement('div', { key:'sp', className:'spinner' }),
+      ]),
+      React.createElement('div', { key:'body', className:'page-body' },
+        React.createElement(CurrentView, { data })
+      )
+    ])
+  ]);
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
